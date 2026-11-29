@@ -229,7 +229,8 @@ int main() {
         block2Board();
         draw();
 
-        // Phần 5: dùng Sleep(tocDoRoi) thay cho _sleep(500)
+        // Phần 5: Tạm dừng vòng lặp theo biến động tocDoRoi (thay cho hằng số cố định 500ms)
+        // để tạo hiệu ứng khối rơi nhanh dần mỗi khi người chơi phá được hàng.
         Sleep(tocDoRoi);
     }
     return 0;
