@@ -18,13 +18,14 @@ char board[H][W] = {};
 
 int x, y, b;
 
-// Phần 5 khai báo hằng số và biến quản lí tốc độ rơi
-const int TOC_DO_BAN_DAU = 500;
-const int TOC_DO_NHANH_NHAT = 100;
-const int BUOC_GIAM_THOI_GIAN = 40;
-int tocDoRoi = TOC_DO_BAN_DAU;
-int tongSoDongDaXoa = 0;
-
+// PHẦN 5: KHAI BÁO HẰNG SỐ VÀ BIẾN QUẢN LÝ TỐC ĐỘ RƠI
+// Nguyên lý: Tốc độ rơi tỉ lệ nghịch với thời gian chờ Sleep(tocDoRoi).
+// Thời gian chờ (ms) càng nhỏ thì vòng lặp chạy càng nhanh -> khối rơi càng nhanh.
+const int TOC_DO_BAN_DAU = 500; // Độ trễ khởi điểm khi mới vào game: 500ms (0.5 giây / 1 bước rơi)
+const int TOC_DO_NHANH_NHAT = 100;  // Giới hạn độ trễ tối thiểu: 100ms (tránh rơi quá nhanh không kịp điều khiển)
+const int BUOC_GIAM_THOI_GIAN = 40; // Mỗi 1 dòng xóa được sẽ giảm bớt 40ms thời gian chờ
+int tocDoRoi = TOC_DO_BAN_DAU;      // Biến lưu thời gian chờ hiện tại (ms), thay đổi động trong lúc chơi
+int tongSoDongDaXoa = 0;            // Biến đếm tổng số dòng đã xóa tích lũy từ đầu ván chơi
 char blocks[][4][4] = {
     // I
     { { ' ','I',' ',' ' },
@@ -175,13 +176,19 @@ void initBoard() {
             else board[i][j] = ' ';
 }
 
-// Phần 5: Hàm tăng tốc độ rơi
+// PHẦN 5: HÀM CẬP NHẬT TỐC ĐỘ RƠI KHI XÓA DÒNG
+// Tham số SoDongXoa: số hàng đầy vừa bị xóa ở lượt khối chạm đáy hiện tại
 void CapNhatTocDo(int SoDongXoa) {
+    // Nếu lượt này không xóa được dòng nào thì giữ nguyên tốc độ, thoát hàm sớm
     if (SoDongXoa <= 0) return;
 
+    // 1. Cộng dồn số dòng vừa phá vào tổng số dòng đã xóa của ván chơi
     tongSoDongDaXoa += SoDongXoa;
+
+    // 2. Giảm thời gian chờ (tăng tốc độ rơi): xóa càng nhiều dòng cùng lúc giảm càng nhiều
     tocDoRoi -= SoDongXoa * BUOC_GIAM_THOI_GIAN;
 
+    // 3. Chặn dưới (Clamping): đảm bảo độ trễ không bao giờ giảm thấp hơn 100ms
     if (tocDoRoi < TOC_DO_NHANH_NHAT) {
         tocDoRoi = TOC_DO_NHANH_NHAT;
     }
