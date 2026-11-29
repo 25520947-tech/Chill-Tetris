@@ -11,7 +11,6 @@ bool laHangDay(int chiSoHang) {
     return true;
 }
 
-// Kiem tra mot hang co trong hoan toan hay khong (de dung duyet som)
 bool laHangTrong(int chiSoHang) {
     for (int cot = 1; cot < W - 1; cot++) {
         if (board[chiSoHang][cot] != ' ') {
