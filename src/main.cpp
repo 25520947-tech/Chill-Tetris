@@ -1,18 +1,15 @@
 #include <iostream>
 #include <conio.h>
-#include <windows.h> 
+#include <windows.h>
 #include <cstdlib>
 #include <ctime>
+#include "board.h"
 #include "removeLine.h"
+#include "rotation.h"
 #include "sound.h"
 #include "color.h"
 
 using namespace std;
-
-#define H 20
-#define W 15
-
-#include "rotation.h"
 
 char board[H][W] = {};
 
@@ -25,72 +22,17 @@ const int BUOC_GIAM_THOI_GIAN = 40;
 int tocDoRoi = TOC_DO_BAN_DAU;
 int tongSoDongDaXoa = 0;
 
-char blocks[][4][4] = {
-        {{' ','I',' ',' '},
-         {' ','I',' ',' '},
-         {' ','I',' ',' '},
-         {' ','I',' ',' '}},
-        {{' ','I',' ',' '},
-         {' ','I',' ',' '},
-         {' ','I',' ',' '},
-         {' ','I',' ',' '}},
-        {{' ',' ',' ',' '},
-         {' ','O','O',' '},
-         {' ','O','O',' '},
-         {' ',' ',' ',' '}},
-        {{' ',' ',' ',' '},
-         {' ','O','O',' '},
-         {' ','O','O',' '},
-         {' ',' ',' ',' '}},
-        {{' ',' ',' ',' '},
-         {' ','O','O',' '},
-         {' ','O','O',' '},
-         {' ',' ',' ',' '}},
-        {{' ',' ',' ',' '},
-         {' ','O','O',' '},
-         {' ','O','O',' '},
-         {' ',' ',' ',' '}},
-        {{' ',' ',' ',' '},
-         {' ','O','O',' '},
-         {' ','O','O',' '},
-         {' ',' ',' ',' '}},
-        {{' ',' ',' ',' '},
-         {' ','O','O',' '},
-         {' ','O','O',' '},
-         {' ',' ',' ',' '}},
-        {{' ',' ',' ',' '},
-         {' ','O','O',' '},
-         {' ','O','O',' '},
-         {' ',' ',' ',' '}},
-        {{' ',' ',' ',' '},
-         {'I','I','I','I'},
-         {' ',' ',' ',' '},
-         {' ',' ',' ',' '}},
-        {{' ',' ',' ',' '},
-         {' ','O','O',' '},
-         {' ','O','O',' '},
-         {' ',' ',' ',' '}},
-        {{' ',' ',' ',' '},
-         {' ','T',' ',' '},
-         {'T','T','T',' '},
-         {' ',' ',' ',' '}},
-        {{' ',' ',' ',' '},
-         {' ','S','S',' '},
-         {'S','S',' ',' '},
-         {' ',' ',' ',' '}},
-        {{' ',' ',' ',' '},
-         {'Z','Z',' ',' '},
-         {' ','Z','Z',' '},
-         {' ',' ',' ',' '}},
-        {{' ',' ',' ',' '},
-         {'J',' ',' ',' '},
-         {'J','J','J',' '},
-         {' ',' ',' ',' '}},
-        {{' ',' ',' ',' '},
-         {' ',' ','L',' '},
-         {'L','L','L',' '},
-         {' ',' ',' ',' '}}
+char blocks[7][4][4] = {
+    {{' ',' ',' ',' '}, {'I','I','I','I'}, {' ',' ',' ',' '}, {' ',' ',' ',' '}}, // I
+    {{' ',' ',' ',' '}, {' ','O','O',' '}, {' ','O','O',' '}, {' ',' ',' ',' '}}, // O
+    {{' ',' ',' ',' '}, {' ','T',' ',' '}, {'T','T','T',' '}, {' ',' ',' ',' '}}, // T
+    {{' ',' ',' ',' '}, {' ','S','S',' '}, {'S','S',' ',' '}, {' ',' ',' ',' '}}, // S
+    {{' ',' ',' ',' '}, {'Z','Z',' ',' '}, {' ','Z','Z',' '}, {' ',' ',' ',' '}}, // Z
+    {{' ',' ',' ',' '}, {'J',' ',' ',' '}, {'J','J','J',' '}, {' ',' ',' ',' '}}, // J
+    {{' ',' ',' ',' '}, {' ',' ','L',' '}, {'L','L','L',' '}, {' ',' ',' ',' '}}  // L
 };
+
+const int SO_KHOI = sizeof(blocks) / sizeof(blocks[0]);
 
 char activeBlock[4][4];
 
@@ -129,15 +71,16 @@ void hardDrop() {
         y++;
 }
 
+void handleArrowKey(int arrowKey) {
+    if (arrowKey == 75 && canMove(-1, 0)) { x--; sound_DiChuyenNgang(); }      // ←
+    else if (arrowKey == 77 && canMove(1, 0)) { x++; sound_DiChuyenNgang(); }  // →
+    else if (arrowKey == 80) softDrop();                                       // ↓
+}
+
 void handleDropInput(int key) {
     // Phím mũi tên trong _getch() gồm mã mở rộng rồi đến mã phím
     if (key == 0 || key == 0xE0) {
-        int arrowKey = _getch();
-
-        // 80 là mã mũi tên xuống
-        if (arrowKey == 80)
-            softDrop();
-
+        handleArrowKey(_getch());
         return;
     }
 
@@ -182,9 +125,9 @@ void CapNhatTocDo(int SoDongXoa) {
 
 // Phan 2: chinh sua lai khung vien va khoi sao cho vuong vuc
 void draw() {
-    system("cls");
     HANDLE hConsole = GetStdHandle(STD_OUTPUT_HANDLE);
     COORD cursorPos = { 0, 0 };
+    SetConsoleCursorPosition(hConsole, cursorPos);
     for (int i = 0; i < H; i++) {
         for (int j = 0; j < W; j++) {
             // Ve 4 goc khung vien
@@ -236,19 +179,20 @@ void draw() {
         cout << '\n';
     }
 
-    setColor(7); // Trả về màu trắng mặc đinh của console
-    // Phần 5:Hiển thị thông số để quan sát tốc độ rơi
+    setColor(7); // Trả về màu trắng mặc định của console
+    // Phần 5: Hiển thị thông số để quan sát tốc độ rơi
     cout << " So dong da xoa: " << tongSoDongDaXoa
         << " | Toc do (ms): " << tocDoRoi << '\n';
 }
 
 int main() {
     SetConsoleOutputCP(65001); // Bat UTF-8 de hien thi ky tu khung va khoi dac
+    system("cls");             // Xoa man hinh dung 1 lan truoc khi bat dau
     srand(static_cast<unsigned int>(time(0)));
-    x = 5; y = 0; b = rand() % 7;
+    x = 5; y = 0; b = rand() % SO_KHOI;
     initBoard();
     loadActiveBlock();
-    initSound(); // Khoi tao he thong am thanh
+    initSound();           // Khoi tao he thong am thanh
     sound_BatDauNhacNen(); // Bat dau phat nhac nen
 
     while (1) {
@@ -257,7 +201,7 @@ int main() {
         if (_kbhit()) {
             int key = _getch();
 
-            // Xu ly phim S, mui ten xuong va Space
+            // Xu ly phim S, mui ten va Space
             handleDropInput(key);
 
             if (key != 0 && key != 0xE0) {
@@ -277,8 +221,8 @@ int main() {
                     y++;
 
                 if (c == 'w' || c == 'W') {
-                    rotateBlock(activeBlock, board, x, y);
-                    sound_XoayKhoi();
+                    if (rotateBlock(activeBlock, board, x, y))
+                        sound_XoayKhoi();
                 }
 
                 if (c == 'q')
@@ -292,12 +236,12 @@ int main() {
         else {
             block2Board();
 
-            // Phần 5: Gọi removeLine() và cập nhập tốc độ rơi
+            // Phần 5: Gọi removeLine() và cập nhật tốc độ rơi
             int SoDongXoa = removeLine();
             CapNhatTocDo(SoDongXoa);
 
             if (SoDongXoa > 0) {
-                sound_XoaKhoi();// Phat am thanh khi co hang duoc xoa
+                sound_XoaKhoi(); // Phat am thanh khi co hang duoc xoa
             }
 
             bool isOver = false;
@@ -318,7 +262,7 @@ int main() {
                 break;
             }
 
-            x = 5; y = 0; b = rand() % 7;
+            x = 5; y = 0; b = rand() % SO_KHOI;
             loadActiveBlock();
         }
         block2Board();

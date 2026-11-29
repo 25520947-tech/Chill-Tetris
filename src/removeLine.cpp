@@ -14,6 +14,7 @@ int removeLine()
 
         if(j == W - 1)
         {
+            ++cleared;
             for(int ii = i; ii > 1; --ii)
                 for (int jj = 1; jj < W - 1; ++jj)
                     board[ii][jj] = board[ii - 1][jj];
