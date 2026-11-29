@@ -1,6 +1,6 @@
 #include <iostream>
 #include <conio.h>
-#include <windows.h>
+#include <windows.h> 
 #include <cstdlib>
 #include <ctime>
 #include "board.h"
@@ -21,9 +21,6 @@ const int TOC_DO_NHANH_NHAT = 100;
 const int BUOC_GIAM_THOI_GIAN = 40;
 int tocDoRoi = TOC_DO_BAN_DAU;
 int tongSoDongDaXoa = 0;
-
-// Thoi diem khoi roi lan cuoi (ms). Dat ve 0 de ep khoi roi/cham day ngay
-ULONGLONG lastDrop = 0;
 
 char blocks[7][4][4] = {
     {{' ',' ',' ',' '}, {'I','I','I','I'}, {' ',' ',' ',' '}, {' ',' ',' ',' '}}, // I
@@ -72,21 +69,15 @@ void hardDrop() {
     // Space đưa khối xuống vị trí thấp nhất có thể
     while (canMove(0, 1))
         y++;
-    lastDrop = 0; // Ep khoi cham day va khoa lai ngay, khong cho them
 }
 
 void handleArrowKey(int arrowKey) {
-    if (arrowKey == 75 && canMove(-1, 0)) { x--; sound_DiChuyenNgang(); }      // ←
-    else if (arrowKey == 77 && canMove(1, 0)) { x++; sound_DiChuyenNgang(); }  // →
-    else if (arrowKey == 80) softDrop();                                       // ↓
-    else if (arrowKey == 72) {                                                 // ↑ xoay
-        if (rotateBlock(activeBlock, board, x, y))
-            sound_XoayKhoi();
-    }
+    if (arrowKey == 75 && canMove(-1, 0)) { x--; sound_DiChuyenNgang(); }  // ←
+    else if (arrowKey == 77 && canMove(1, 0)) { x++; sound_DiChuyenNgang(); } // →
+    else if (arrowKey == 80) softDrop();                                    // ↓
 }
 
 void handleDropInput(int key) {
-    // Phím mũi tên trong _getch() gồm mã mở rộng rồi đến mã phím
     if (key == 0 || key == 0xE0) {
         handleArrowKey(_getch());
         return;
@@ -187,48 +178,40 @@ void draw() {
         cout << '\n';
     }
 
-    setColor(7); // Trả về màu trắng mặc định của console
-    // Phần 5: Hiển thị thông số để quan sát tốc độ rơi
+    setColor(7); // Trả về màu trắng mặc đinh của console
+    // Phần 5:Hiển thị thông số để quan sát tốc độ rơi
     cout << " So dong da xoa: " << tongSoDongDaXoa
-        << " | Toc do (ms): " << tocDoRoi << "      " << '\n';
+        << " | Toc do (ms): " << tocDoRoi << '\n';
 }
 
 int main() {
     SetConsoleOutputCP(65001); // Bat UTF-8 de hien thi ky tu khung va khoi dac
-    system("cls");             // Xoa man hinh dung 1 lan truoc khi bat dau
+    system("cls");   // xóa màn hình đúng 1 lần
     srand(static_cast<unsigned int>(time(0)));
     x = 5; y = 0; b = rand() % SO_KHOI;
     initBoard();
     loadActiveBlock();
-    initSound();           // Khoi tao he thong am thanh
+    initSound(); // Khoi tao he thong am thanh
     sound_BatDauNhacNen(); // Bat dau phat nhac nen
 
-    lastDrop = GetTickCount64();
-    draw();
-
-    bool quit = false;
-
-    while (!quit) {
+    while (1) {
         boardDelBlock();
-        bool changed = false;
 
-        // 1. Doc HET cac phim dang cho, khong bo sot phim nao
-        while (_kbhit()) {
+        if (_kbhit()) {
             int key = _getch();
-            changed = true;
 
-            // Xu ly phim S, mui ten va Space
+            // Xu ly phim S, mui ten xuong va Space
             handleDropInput(key);
 
             if (key != 0 && key != 0xE0) {
                 char c = static_cast<char>(key);
 
-                if ((c == 'a' || c == 'A') && canMove(-1, 0)) {
+                if (c == 'a' && canMove(-1, 0)) {
                     x--;
                     sound_DiChuyenNgang();
                 }
 
-                if ((c == 'd' || c == 'D') && canMove(1, 0)) {
+                if (c == 'd' && canMove(1, 0)) {
                     x++;
                     sound_DiChuyenNgang();
                 }
@@ -238,65 +221,54 @@ int main() {
 
                 if (c == 'w' || c == 'W') {
                     if (rotateBlock(activeBlock, board, x, y))
-                        sound_XoayKhoi();
+                         sound_XoayKhoi();
                 }
 
-                if (c == 'q' || c == 'Q')
-                    quit = true;
+                if (c == 'q')
+                    break;
             }
         }
 
-        // 2. Khoi roi theo bo dem thoi gian rieng, khong phu thuoc Sleep
-        ULONGLONG now = GetTickCount64();
-        if (!quit && now - lastDrop >= (ULONGLONG)tocDoRoi) {
-            lastDrop = now;
-            changed = true;
+        if (canMove(0, 1)) {
+            y++;
+        }
+        else {
+            block2Board();
 
-            if (canMove(0, 1)) {
-                y++;
+            // Phần 5: Gọi removeLine() và cập nhập tốc độ rơi
+            int SoDongXoa = removeLine();
+            CapNhatTocDo(SoDongXoa);
+
+            if (SoDongXoa > 0) {
+                sound_XoaKhoi();// Phat am thanh khi co hang duoc xoa
             }
-            else {
-                block2Board();
 
-                // Phần 5: Gọi removeLine() và cập nhật tốc độ rơi
-                int SoDongXoa = removeLine();
-                CapNhatTocDo(SoDongXoa);
-
-                if (SoDongXoa > 0) {
-                    sound_XoaKhoi(); // Phat am thanh khi co hang duoc xoa
-                }
-
-                bool isOver = false;
-                for (int j = 1; j < W - 1; j++) {
-                    if (board[2][j] != ' ') {
-                        isOver = true;
-                        break;
-                    }
-                }
-                if (isOver) {
-                    draw();
-                    cout << "\n";
-                    cout << "           GAME OVER!" << endl;
-                    cout << "       Hay choi lai nhe!!" << endl;
-
-                    sound_KetThuc();
-                    Sleep(1500);
+            bool isOver = false;
+            for (int j = 1; j < W - 1; j++) {
+                if (board[2][j] != ' ') {
+                    isOver = true;
                     break;
                 }
-
-                x = 5; y = 0; b = rand() % SO_KHOI;
-                loadActiveBlock();
-                lastDrop = GetTickCount64();
             }
+            if (isOver) {
+                draw();
+                cout << "\n";
+                cout << "           GAME OVER!" << endl;
+                cout << "       Hay choi lai nhe!!" << endl;
+
+                sound_KetThuc();
+                Sleep(1500);
+                break;
+            }
+
+            x = 5; y = 0; b = rand() % SO_KHOI;
+            loadActiveBlock();
         }
-
         block2Board();
+        draw();
 
-        // 3. Chi ve lai man hinh khi co thay doi
-        if (changed)
-            draw();
-
-        Sleep(10); // Nghi ngan de khong chiem 100% CPU
+        // Phần 5: dùng Sleep(tocDoRoi) thay cho _sleep(500)
+        Sleep(tocDoRoi);
     }
     closeSound();
     return 0;

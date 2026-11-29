@@ -22,9 +22,8 @@ int removeLine()
             for(int jj = 1; jj < W - 1; ++jj)
                 board[1][jj] = ' ';
 
+            ++cleared;
             ++i;
-            draw();
-            Sleep(200);
         }
     }
     return cleared;
