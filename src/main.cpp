@@ -85,20 +85,26 @@ void handleArrowKey(int arrowKey) {
     }
 }
 
-void handleDropInput(int key) {
+void handleDropInput(int key) 
+{
     // Phím mũi tên trong _getch() gồm mã mở rộng rồi đến mã phím
     if (key == 0 || key == 0xE0) {
         handleArrowKey(_getch());
         return;
     }
 
-    if (key == 's' || key == 'S')
+    if (key == 's' || key == 'S') 
+    {
         softDrop();
-    else if (key == ' ')
+    }
+    else if (key == ' ') 
+    {
         hardDrop();
+    }
 }
 
-void block2Board() {
+void block2Board() 
+{
     for (int i = 0; i < 4; i++)
         for (int j = 0; j < 4; j++)
             if (activeBlock[i][j] != ' ')
@@ -119,13 +125,19 @@ void initBoard() {
             else board[i][j] = ' ';
 }
 
-// Phần 5: Hàm tăng tốc độ rơi
+// PHẦN 5: HÀM CẬP NHẬT TỐC ĐỘ RƠI KHI XÓA DÒNG
+// Tham số SoDongXoa: số hàng đầy vừa bị xóa ở lượt khối chạm đáy hiện tại
 void CapNhatTocDo(int SoDongXoa) {
+    // Nếu lượt này không xóa được dòng nào thì giữ nguyên tốc độ, thoát hàm sớm
     if (SoDongXoa <= 0) return;
 
+    // 1. Cộng dồn số dòng vừa phá vào tổng số dòng đã xóa của ván chơi
     tongSoDongDaXoa += SoDongXoa;
+
+    // 2. Giảm thời gian chờ (tăng tốc độ rơi): xóa càng nhiều dòng cùng lúc giảm càng nhiều
     tocDoRoi -= SoDongXoa * BUOC_GIAM_THOI_GIAN;
 
+    // 3. Chặn dưới (Clamping): đảm bảo độ trễ không bao giờ giảm thấp hơn 100ms
     if (tocDoRoi < TOC_DO_NHANH_NHAT) {
         tocDoRoi = TOC_DO_NHANH_NHAT;
     }
@@ -220,7 +232,8 @@ int main() {
             // Xu ly phim S, mui ten va Space
             handleDropInput(key);
 
-            if (key != 0 && key != 0xE0) {
+            if (key != 0 && key != 0xE0) 
+            {
                 char c = static_cast<char>(key);
 
                 if ((c == 'a' || c == 'A') && canMove(-1, 0)) {
@@ -233,8 +246,10 @@ int main() {
                     sound_DiChuyenNgang();
                 }
 
-                if (c == 'x' && canMove(0, 1))
-                    y++;
+                else if (c == 'x' || c == 'X') 
+                {
+                    softDrop();
+                }
 
                 if (c == 'w' || c == 'W') {
                     if (rotateBlock(activeBlock, board, x, y))
@@ -298,6 +313,7 @@ int main() {
 
         Sleep(10); // Nghi ngan de khong chiem 100% CPU
     }
+
     closeSound();
     return 0;
 }
