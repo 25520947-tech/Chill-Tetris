@@ -8,6 +8,8 @@
 #include "rotation.h"
 #include "sound.h"
 #include "color.h"
+#include <memory>
+#include "blocks.h"
 
 using namespace std;
 
@@ -37,18 +39,22 @@ char blocks[7][4][4] = {
 
 const int SO_KHOI = sizeof(blocks) / sizeof(blocks[0]);
 
-char activeBlock[4][4];
+std::unique_ptr<Blocks> activeBlock;
 
 void loadActiveBlock() {
-    for (int i = 0; i < 4; i++)
-        for (int j = 0; j < 4; j++)
-            activeBlock[i][j] = blocks[b][i][j];
+    if (b == 1)
+        activeBlock.reset(new OBlock(blocks[b]));
+    else
+        activeBlock.reset(new RotatableBlock(blocks[b]));
 }
 
-bool canMove(int dx, int dy) {
+bool canMove(int dx, int dy) 
+{
+    const char (*shape)[4] = activeBlock->getShape();
+
     for (int i = 0; i < 4; i++)
         for (int j = 0; j < 4; j++)
-            if (activeBlock[i][j] != ' ') {
+            if (shape[i][j] != ' ') {
                 int xt = x + j + dx;
                 int yt = y + i + dy;
 
@@ -80,7 +86,7 @@ void handleArrowKey(int arrowKey) {
     else if (arrowKey == 77 && canMove(1, 0)) { x++; sound_DiChuyenNgang(); }  // →
     else if (arrowKey == 80) softDrop();                                       // ↓
     else if (arrowKey == 72) {                                                 // ↑ xoay
-        if (rotateBlock(activeBlock, board, x, y))
+        if (activeBlock->rotate(board, x, y))
             sound_XoayKhoi();
     }
 }
@@ -105,16 +111,21 @@ void handleDropInput(int key)
 
 void block2Board() 
 {
+    const char (*shape)[4] = activeBlock->getShape();
+
     for (int i = 0; i < 4; i++)
         for (int j = 0; j < 4; j++)
-            if (activeBlock[i][j] != ' ')
-                board[y + i][x + j] = activeBlock[i][j];
+            if (shape[i][j] != ' ')
+                board[y + i][x + j] = shape[i][j];
 }
 
-void boardDelBlock() {
+void boardDelBlock() 
+{
+    const char (*shape)[4] = activeBlock->getShape();
+
     for (int i = 0; i < 4; i++)
         for (int j = 0; j < 4; j++)
-            if (activeBlock[i][j] != ' ')
+            if (shape[i][j] != ' ')
                 board[y + i][x + j] = ' ';
 }
 
@@ -252,7 +263,7 @@ int main() {
                 }
 
                 if (c == 'w' || c == 'W') {
-                    if (rotateBlock(activeBlock, board, x, y))
+                    if (activeBlock->rotate(board, x, y))
                         sound_XoayKhoi();
                 }
 
