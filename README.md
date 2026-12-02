@@ -1,15 +1,15 @@
 # Chill-Tetris
 
-Trò chơi Tetris chạy trên Windows Console được viết bằng C++ (chuẩn C++11 trở lên, đã kiểm thử với C++17) theo phong cách **lập trình hướng đối tượng (OOP)**, không sử dụng biến toàn cục. Dự án được tổ chức gọn gàng thành 5 lớp (`Board`, `Piece`, `Renderer`, `SoundManager`, `Game`), sử dụng ký tự khung Unicode, hiển thị 7 màu cho từng loại khối và tích hợp âm thanh bằng thư viện **miniaudio**.
+Trò chơi Tetris chạy trên Windows Console được viết bằng C++ (chuẩn C++11 trở lên, đã kiểm thử với C++17) theo phong cách **lập trình hướng đối tượng (OOP)**, không sử dụng biến toàn cục. Dự án được tổ chức thành 5 lớp tách biệt trách nhiệm (`Board`, `Piece`, `Renderer`, `SoundManager`, `Game`), sử dụng ký tự khung Unicode, hiển thị 7 màu theo từng loại khối và tích hợp âm thanh bằng thư viện **miniaudio**.
 
 ## Tính năng chính
 
-- **7 loại khối chuẩn:** Gồm các khối `I`, `O`, `T`, `S`, `Z`, `J`, `L`, mỗi loại hiển thị bằng một màu riêng trên vùng chơi 18 hàng × 13 cột.
-- **Điều khiển mượt mà:** Di chuyển trái/phải, rơi nhanh từng hàng (Soft Drop) và thả thẳng xuống đáy (Hard Drop). Vòng lặp tách biệt giữa xử lý phím và bộ đếm trọng lực giúp phím phản hồi gần như tức thì.
-- **Xoay khối thông minh:** Hỗ trợ xoay 90° theo chiều kim đồng hồ kèm cơ chế *wall kick* khi vướng tường.
-- **Xóa hàng & tăng tốc độ rơi:** Tự động xóa các hàng đầy, đếm tổng số hàng đã xóa và tăng dần tốc độ rơi (bắt đầu từ `500 ms`, giảm `40 ms` cho mỗi hàng xóa, nhanh nhất đạt `100 ms` sau 10 hàng).
-- **Hệ thống âm thanh an toàn:** Phát nhạc nền lặp lại cùng các hiệu ứng âm thanh khi di chuyển, xoay khối, xóa hàng và kết thúc. Nếu thiếu file âm thanh, game tự động thông báo và vẫn chạy bình thường ở chế độ không tiếng.
-- **Phát hiện thua:** Tự động kiểm tra điều kiện chạm đỉnh và hiển thị thông báo `GAME OVER`.
+- **7 loại khối chuẩn:** Gồm các khối `I`, `O`, `T`, `S`, `Z`, `J`, `L`, mỗi loại hiển thị bằng một màu riêng trên vùng chơi `18 × 13` (lưới tổng `20 × 15` tính cả khung viền `#`).
+- **Điều khiển mượt mà:** Di chuyển trái/phải, rơi nhanh từng hàng (Soft Drop) và thả thẳng xuống đáy (Hard Drop). Vòng lặp tách biệt việc đọc phím (`_kbhit()`) khỏi bộ đếm trọng lực (`GetTickCount64()`) giúp phím phản hồi gần như tức thì.
+- **Xoay khối thông minh:** Hỗ trợ xoay 90° theo chiều kim đồng hồ kèm cơ chế *wall kick* dịch ngang `{0, -1, 1, -2, 2}` khi vướng tường.
+- **Xóa hàng & tăng tốc độ rơi:** Tự động xóa nhiều hàng đầy liên tiếp, đếm tổng số hàng đã xóa và tăng dần tốc độ rơi (`INITIAL_DELAY = 500 ms`, giảm `DELAY_STEP = 40 ms` cho mỗi hàng xóa, nhanh nhất đạt `MIN_DELAY = 100 ms` sau 10 hàng).
+- **Hệ thống âm thanh an toàn:** Phát nhạc nền lặp lại cùng hiệu ứng âm thanh khi di chuyển ngang, xoay khối, xóa hàng và kết thúc. Nếu thiếu file âm thanh, chương trình thông báo lỗi và vẫn chạy bình thường ở chế độ không tiếng.
+- **Phát hiện thua:** Tự động kiểm tra điều kiện chạm đỉnh (hàng 2 của vùng chơi) và hiển thị thông báo `GAME OVER!`.
 
 ## Hướng dẫn điều khiển
 
@@ -24,15 +24,15 @@ Hỗ trợ cả chữ hoa và chữ thường:
 | `Space` | Thả thẳng xuống đáy và khóa khối ngay (Hard Drop) |
 | `Q` | Thoát game |
 
-## Kiến trúc tổng quan
+## Kiến trúc & Thiết kế OOP
 
-Dự án áp dụng lập trình hướng đối tượng với 5 lớp tách biệt trách nhiệm (mỗi lớp gồm một cặp `.h`/`.cpp` cùng tên):
+Dự án áp dụng lập trình hướng đối tượng với 5 lớp độc lập (mỗi lớp gồm một cặp `.h`/`.cpp` cùng tên):
 
-- **`Game`**: Lớp điều phối chính, sở hữu 4 đối tượng còn lại theo quan hệ hợp thành (*composition*), quản lý vòng lặp game, nhận phím, trọng lực và tốc độ rơi.
-- **`Board`**: Quản lý lưới bàn chơi (`20 × 15`, trong đó vùng chơi thực tế là `18 × 13` và viền `#`), kiểm tra va chạm, khóa khối, xóa hàng đầy và phát hiện thua.
-- **`Piece`**: Quản lý ma trận `4 × 4` của khối đang rơi, tọa độ, di chuyển, thả thẳng và xoay khối có *wall kick*.
-- **`Renderer`**: Chỉ đọc dữ liệu từ `Board` và `Piece` để vẽ khung Unicode, tô màu theo loại khối và hiển thị thống kê trên Console (bật UTF-8, đặt lại con trỏ để tránh nhấp nháy).
-- **`SoundManager`**: Nạp và phát nhạc nền/hiệu ứng qua `miniaudio.h`. Áp dụng kỹ thuật **Pimpl** và **RAII** để cô lập hoàn toàn `miniaudio.h` trong `sound_manager.cpp` và tự động giải phóng tài nguyên khi kết thúc.
+- **`Game`**: Lớp điều phối chính, sở hữu 4 đối tượng còn lại theo quan hệ hợp thành (*composition*); quản lý vòng lặp game (`Sleep(10)`), xử lý phím, trọng lực và tốc độ rơi.
+- **`Board`**: Quản lý ma trận bàn chơi `20 × 15` (vùng chơi thực tế `18 × 13`), kiểm tra va chạm (`canPlace`), khóa khối (`lock`), xóa hàng đầy (`clearFullLines`) và phát hiện thua (`isTopReached`).
+- **`Piece`**: Quản lý ma trận `4 × 4` của khối đang rơi, tọa độ `(px, py)` (sinh tại `(5, 0)`), di chuyển, thả thẳng (`hardDrop`) và xoay khối có *wall kick* (`rotate`).
+- **`Renderer`**: Chỉ đọc dữ liệu (`const`) từ `Board` và `Piece` để vẽ khung Unicode và tô màu theo loại khối; bật UTF-8 (`SetConsoleOutputCP(65001)`), đặt lại con trỏ về `(0, 0)` để tránh nhấp nháy và lưu trạng thái màu (`currentColor`) nhằm giảm gọi API Windows thừa.
+- **`SoundManager`**: Nạp và phát 5 file `.wav` qua `miniaudio.h`. Áp dụng kỹ thuật **Pimpl** (`std::unique_ptr<Impl>`) để ẩn hoàn toàn `miniaudio.h` trong `sound_manager.cpp`, cấm sao chép (`= delete`) và dùng **RAII** (`~SoundManager()`) để tự động giải phóng tài nguyên.
 
 ## Cấu trúc thư mục
 
@@ -133,9 +133,9 @@ cd Chill-Tetris
 
 **Hạn chế hiện tại:**
 - Chỉ hỗ trợ nền tảng Windows do phụ thuộc `conio.h` và `windows.h`.
-- Chưa có hệ thống điểm số, cấp độ, màn hình bắt đầu, xem trước khối kế tiếp, giữ khối (hold), tạm dừng hay chơi lại trực tiếp.
+- Chưa có hệ thống điểm số, cấp độ, màn hình bắt đầu, xem trước khối kế tiếp, giữ khối (hold), tạm dừng hay chơi lại trực tiếp (khi thua game tự thoát sau 1,5 giây).
 - Chưa có hiệu ứng nháy khi xóa hàng và chưa có kiểm thử tự động.
-- Sinh khối bằng `rand()` thuần (chưa dùng cơ chế túi 7 khối); xoay bằng ma trận `4 × 4` cố định khiến tâm xoay của một số khối (đặc biệt khối `O`) khác Tetris chuẩn và không xoay được khi đang sát viền trên cùng.
+- Sinh khối bằng `rand()` thuần (chưa dùng cơ chế túi 7 khối); xoay bằng ma trận `4 × 4` cố định khiến tâm xoay của nhóm khối `T`, `S`, `Z`, `J`, `L` bị lệch so với Tetris chuẩn và khối không xoay được khi đang sát viền trên cùng (`py = 0`).
 - `Renderer::draw()` còn gọi API Console nhiều lần mỗi khung hình; thông báo và đường dẫn âm thanh còn pha trộn tiếng Việt không dấu và tiếng Anh.
 
 **Hướng phát triển sắp tới:**
