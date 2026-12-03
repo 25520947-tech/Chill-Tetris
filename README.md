@@ -2,7 +2,7 @@
 
 Trò chơi Tetris chạy trên Windows Console được viết bằng C++ (chuẩn C++11 trở lên, đã kiểm thử với C++17) theo phong cách **lập trình hướng đối tượng (OOP)**, không sử dụng biến toàn cục. Dự án được tổ chức thành 5 lớp tách biệt trách nhiệm (`Board`, `Piece`, `Renderer`, `SoundManager`, `Game`), sử dụng ký tự khung Unicode, hiển thị 7 màu theo từng loại khối và tích hợp âm thanh bằng thư viện **miniaudio**.
 
-## Tính năng chính
+## Tính năng chính 
 
 - **7 loại khối chuẩn:** Gồm các khối `I`, `O`, `T`, `S`, `Z`, `J`, `L`, mỗi loại hiển thị bằng một màu riêng trên vùng chơi `18 × 13` (lưới tổng `20 × 15` tính cả khung viền `#`).
 - **Điều khiển mượt mà:** Di chuyển trái/phải, rơi nhanh từng hàng (Soft Drop) và thả thẳng xuống đáy (Hard Drop). Vòng lặp tách biệt việc đọc phím (`_kbhit()`) khỏi bộ đếm trọng lực (`GetTickCount64()`) giúp phím phản hồi gần như tức thì.
